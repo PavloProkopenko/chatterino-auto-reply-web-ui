@@ -54,6 +54,8 @@ Not part of `config.json`. Keys: `client_id`, `access_token`, `refresh_token`, `
 | Twitch API (`helix_enabled`, `data/helix.json`) | 0.8.0 |
 | plugin re-reads `data/helix.json` while running | 0.8.2 |
 | `unprotect_users` (mute exceptions) | 0.9.0 |
+| condition type `noword` | 0.10.0 |
+| redeem best match: reward id, then exact title, then the longest contained title; list order no longer matters (before: first contained title in list order) | 0.10.1 |
 Older plugin + newer feature = the UI disables the control and explains why. Newer plugin than the UI knows = open read/write with a "some settings may be preserved but not editable" notice.
 
 ## 6. Recommended plugin change (not part of the web project; needs the owner's go-ahead)

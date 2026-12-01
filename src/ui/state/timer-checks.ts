@@ -42,8 +42,9 @@ export interface RedeemAnalysis {
   shadowedBy?: number;
 }
 
-export async function analyseRedeems(lua: Lua, redeems: Redeem[]): Promise<Map<number, RedeemAnalysis>> {
-  const [raw] = await lua.call('uichecks', 'analyse_redeems', redeems);
+/** bestMatch: the plugin (0.10.1+) picks the most precise title, so no redeem is shadowed by an earlier one. */
+export async function analyseRedeems(lua: Lua, redeems: Redeem[], opts: { bestMatch?: boolean } = {}): Promise<Map<number, RedeemAnalysis>> {
+  const [raw] = await lua.call('uichecks', 'analyse_redeems', redeems, { best_match: opts.bestMatch === true });
   const out = new Map<number, RedeemAnalysis>();
   for (const r of list<Record<string, unknown>>(raw)) {
     const a: RedeemAnalysis = { id: r.id as number };

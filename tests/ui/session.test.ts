@@ -33,6 +33,40 @@ describe('starting', () => {
     expect(s.phase).toBe('welcome');
   });
 
+  test('restoring that never answers: welcome screen with the reason instead of loading forever', async () => {
+    const w = makeWorkspace();
+    w.ws.start = () => new Promise(() => undefined);
+    const s = new Session({ workspace: w.ws, startTimeoutMs: 20 });
+    await s.start();
+    expect(s.phase).toBe('welcome');
+    expect(s.startProblem).toEqual({ kind: 'timeout' });
+    await s.forgetAfterStartProblem();
+    expect(w.calls.forget).toBe(1);
+    expect(s.startProblem).toBeNull();
+    expect(s.phase).toBe('welcome');
+  });
+
+  test('restoring that throws: welcome screen with the message', async () => {
+    const w = makeWorkspace();
+    w.ws.start = async () => {
+      throw new Error('boom');
+    };
+    const s = new Session({ workspace: w.ws });
+    await s.start();
+    expect(s.phase).toBe('welcome');
+    expect(s.startProblem).toEqual({ kind: 'error', message: 'boom' });
+  });
+
+  test('loading the remembered config that hangs also ends on the welcome screen', async () => {
+    const fs = makeSource();
+    fs.source.store.load = () => new Promise(() => undefined);
+    const w = makeWorkspace(fs.source);
+    const s = new Session({ workspace: w.ws, startTimeoutMs: 20 });
+    await s.start();
+    expect(s.phase).toBe('welcome');
+    expect(s.startProblem?.kind).toBe('timeout');
+  });
+
   test('a remembered source with a lapsed permission waits for one click, which then opens it', async () => {
     const fs = makeSource();
     const w = makeWorkspace();

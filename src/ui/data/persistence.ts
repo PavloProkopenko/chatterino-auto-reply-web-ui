@@ -1,3 +1,4 @@
+import { withTimeout } from '../../shared/timeout.ts';
 import { InMemoryBackups } from './backups.ts';
 import type { BackupInfo, BackupStore } from './ports.ts';
 
@@ -108,12 +109,21 @@ function inMemory(): Persistence {
   };
 }
 
-/** IndexedDB-backed persistence, or an in-memory one (persistent: false) when the browser refuses storage. */
-export async function openPersistence(): Promise<Persistence> {
+/** How long opening IndexedDB may take: in some browser profiles the request never answers. */
+const OPEN_TIMEOUT_MS = 4000;
+
+/**
+ * IndexedDB-backed persistence, or an in-memory one (persistent: false) when the browser refuses storage or does not
+ * answer in time (a request that never fires success, error or blocked would otherwise leave the page loading forever).
+ */
+export async function openPersistence(timeoutMs = OPEN_TIMEOUT_MS): Promise<Persistence> {
   let db: IDBDatabase;
+  const opening = open();
   try {
-    db = await open();
-  } catch {
+    db = await withTimeout(opening, timeoutMs, 'indexedDB.open');
+  } catch (e) {
+    console.warn('[auto-reply] browser storage unavailable, choices are kept only until the tab closes:', e);
+    opening.then((late) => late.close(), () => undefined); // answered too late: do not keep it open
     return inMemory();
   }
   const store: Persistence = {

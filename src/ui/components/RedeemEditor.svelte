@@ -73,7 +73,7 @@
   });
 
   async function runChecks(): Promise<boolean> {
-    const all = await analyseRedeems(lua, listWithDraft);
+    const all = await analyseRedeems(lua, listWithDraft, { bestMatch: session.source?.features?.redeemBestMatch === true });
     analysis = all.get(focusId) ?? null;
     return !analysis?.titleError && !analysis?.duplicateOf && !analysis?.nameError && (action === 'untimeout' || !analysis?.secondsError);
   }

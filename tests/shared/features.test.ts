@@ -28,7 +28,7 @@ describe('featuresFor (CONTRACT section 5)', () => {
   });
   test('a plugin newer than the UI knows is fully enabled but flagged', () => {
     expect(featuresFor('1.0.0')).toMatchObject({ skipUsers: true, newerThanKnown: true });
-    expect(KNOWN_PLUGIN_VERSION).toBe('0.10.0');
+    expect(KNOWN_PLUGIN_VERSION).toBe('0.10.1');
   });
   test('the "known" version can be the bundled one: the installed plugin is not flagged as newer than the bundle it equals', () => {
     expect(featuresFor('0.8.2', '0.8.2').newerThanKnown).toBe(false);
@@ -40,6 +40,12 @@ describe('featuresFor (CONTRACT section 5)', () => {
     expect(featuresFor('0.8.2').helixSync).toBe(true);
     expect(featuresFor(null).helixSync).toBe(false);
   });
+  test('redeem best match exists since 0.10.1', () => {
+    expect(featuresFor('0.10.0').redeemBestMatch).toBe(false);
+    expect(featuresFor('0.10.1').redeemBestMatch).toBe(true);
+    expect(featuresFor(null).redeemBestMatch).toBe(false);
+  });
+
   test('the noword condition type exists since 0.10.0', () => {
     expect(featuresFor('0.9.0').noword).toBe(false);
     expect(featuresFor('0.10.0').noword).toBe(true);

@@ -162,9 +162,12 @@ local function has_text(s)
 end
 
 -- Per redeem: title, duration and name problems; a duplicate title in the same channel (the plugin refuses it when
--- adding); and the earlier enabled redeem whose title is contained in this one's, which then answers first
--- (engine.lua handle_redeem: plain substring of the lower-cased reward text, in list order).
-function M.analyse_redeems(list)
+-- adding); and, for plugins before 0.10.1 only, the earlier enabled redeem whose title is contained in this one's,
+-- which then answers first (old engine.lua: plain substring of the lower-cased reward text, in list order).
+-- opts.best_match = plugin 0.10.1+: engine.lua pick_redeem takes the exact title, else the longest contained title,
+-- so a longer title is never caught by a shorter one and nothing is shadowed.
+function M.analyse_redeems(list, opts)
+    local best_match = type(opts) == "table" and opts.best_match == true
     local out = {}
     for i, r in ipairs(list) do
         local item = { id = r.id }
@@ -194,7 +197,7 @@ function M.analyse_redeems(list)
                     break
                 end
             end
-            if not item.duplicate_of and r.enabled ~= false then
+            if not best_match and not item.duplicate_of and r.enabled ~= false then
                 for j = 1, i - 1 do
                     local o = list[j]
                     if o.enabled ~= false and o.channel == r.channel and has_text(o.title) and lt:find(rules.lower(o.title), 1, true) then

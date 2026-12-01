@@ -24,9 +24,10 @@
 
   $effect(() => {
     const list = $state.snapshot(cfg.redeems) as Redeem[];
+    const bestMatch = session.source?.features?.redeemBestMatch === true;
     let cancelled = false;
     const handle = setTimeout(() => {
-      analyseRedeems(lua, list).then(
+      analyseRedeems(lua, list, { bestMatch }).then(
         (a) => void (cancelled || (analysis = a)),
         () => undefined,
       );

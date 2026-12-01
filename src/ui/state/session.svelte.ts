@@ -1,5 +1,6 @@
 import { deepEqual, type Config } from '../../shared/config.ts';
 import { mergeConfigs, type Conflict, type MergeNote, type Resolutions } from '../../shared/merge.ts';
+import { TimeoutError, withTimeout } from '../../shared/timeout.ts';
 import { PermissionNeededError } from '../data/fs-access.ts';
 import { resetPreview } from './preview-state.svelte.ts';
 import type { BackupInfo, WriteFailure } from '../data/ports.ts';
@@ -14,7 +15,12 @@ export type InfoProblem = 'unreadable' | 'not-plugin';
 export interface SessionOptions {
   workspace: Workspace;
   now?: () => number;
+  /** How long reopening the remembered folder or file may take before the welcome screen is shown instead. */
+  startTimeoutMs?: number;
 }
+
+/** Why reopening the remembered source on page load failed: it timed out, or it threw (message). */
+export type StartProblem = { kind: 'timeout' } | { kind: 'error'; message: string };
 
 const HISTORY_LIMIT = 100;
 const COALESCE_MS = 800;
@@ -58,6 +64,8 @@ export class Session {
   infoProblem = $state<InfoProblem | null>(null);
   /** Messages for fields whose current text is not a valid value; any entry blocks saving. */
   fieldErrors = $state<Record<string, string>>({});
+  /** Reopening the remembered source on page load failed; the welcome screen explains it and offers to forget it. */
+  startProblem = $state.raw<StartProblem | null>(null);
 
   #ws: Workspace;
   #now: () => number;
@@ -81,7 +89,9 @@ export class Session {
   constructor(opts: SessionOptions) {
     this.#ws = opts.workspace;
     this.#now = opts.now ?? Date.now;
+    this.#startTimeoutMs = opts.startTimeoutMs ?? 10_000;
   }
+  #startTimeoutMs: number;
 
   get directAccess(): boolean {
     return this.#ws.directAccess;
@@ -90,15 +100,42 @@ export class Session {
     return this.#ws.persistent();
   }
 
+  /**
+   * Page load: reopen what was chosen last time. Never stays on the loading screen: an error or a step that does not
+   * answer in time (stored browser data, a folder handle the browser cannot resolve) leads to the welcome screen with
+   * the reason and a way to forget the remembered choice.
+   */
   async start(): Promise<void> {
-    await this.#guard(async () => {
-      const r = await this.#ws.start();
-      if (r.status === 'none') this.phase = 'welcome';
-      else if (r.status === 'needs-permission') {
-        this.remembered = { name: r.name, kind: r.kind };
-        this.phase = 'needs-permission';
-      } else await this.#open(r.source);
-    });
+    try {
+      await withTimeout(
+        (async () => {
+          const r = await this.#ws.start();
+          if (r.status === 'none') this.phase = 'welcome';
+          else if (r.status === 'needs-permission') {
+            this.remembered = { name: r.name, kind: r.kind };
+            this.phase = 'needs-permission';
+          } else await this.#open(r.source);
+        })(),
+        this.#startTimeoutMs,
+        'start',
+      );
+    } catch (e) {
+      if (e instanceof PermissionNeededError) return this.#fail(e);
+      console.warn('[auto-reply] could not reopen the remembered folder/file:', e);
+      this.startProblem = e instanceof TimeoutError ? { kind: 'timeout' } : { kind: 'error', message: e instanceof Error ? e.message : String(e) };
+      if (this.phase === 'loading') this.phase = 'welcome';
+    }
+  }
+
+  /** Welcome screen after a failed start: drop the remembered choice (and its backups) so the next load starts clean. */
+  async forgetAfterStartProblem(): Promise<void> {
+    this.startProblem = null;
+    try {
+      await withTimeout(this.#ws.forget(), this.#startTimeoutMs, 'forget');
+    } catch (e) {
+      console.warn('[auto-reply] could not forget the remembered folder/file:', e);
+    }
+    await this.leave(false);
   }
 
   pickFolder = () => this.#pick(() => this.#ws.pickFolder());
@@ -171,6 +208,7 @@ export class Session {
     this.askFreshFile = false;
     this.remembered = null;
     this.pickProblem = null;
+    this.startProblem = null;
     this.phase = 'welcome';
   }
 

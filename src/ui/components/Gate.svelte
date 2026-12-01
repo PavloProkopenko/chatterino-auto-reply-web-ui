@@ -66,6 +66,12 @@
   {:else if session.phase === 'welcome'}
     <div class="panel">
       <h1>{ru.welcome.title}</h1>
+      {#if session.startProblem}
+        <div class="error-text start-problem" role="alert">
+          <Icon name="alert" size={14} /><span>{session.startProblem.kind === 'timeout' ? ru.welcome.startProblem.timeout : ru.welcome.startProblem.error(session.startProblem.message)}</span>
+          <button class="btn small" type="button" onclick={() => void session.forgetAfterStartProblem()}>{ru.welcome.startProblem.forget}</button>
+        </div>
+      {/if}
       <p class="muted">{ru.welcome.intro}</p>
 
       <Accordion {sections} bind:open>

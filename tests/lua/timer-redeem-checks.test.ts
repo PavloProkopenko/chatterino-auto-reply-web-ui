@@ -107,6 +107,15 @@ describe('analyseRedeems', () => {
     expect(a.get(5)?.shadowedBy).toBeUndefined();
   });
 
+  test('plugin 0.10.1+ (best match): overlapping titles are not shadowed, duplicates still are', async () => {
+    const list = [rd(1, { title: 'Мут' }), rd(2, { title: 'Анмут чудилы', action: 'untimeout' }), rd(3, { title: 'мут' })];
+    const old = await analyseRedeems(host, list);
+    expect(old.get(2)?.shadowedBy).toBe(1);
+    const a = await analyseRedeems(host, list, { bestMatch: true });
+    expect(a.get(2)?.shadowedBy).toBeUndefined();
+    expect(a.get(3)?.duplicateOf).toBe(1);
+  });
+
   test('a disabled earlier redeem catches nothing', async () => {
     const a = await analyseRedeems(host, [rd(1, { title: 'Мут', enabled: false }), rd(2, { title: 'Мут чудили' })]);
     expect(a.get(2)?.shadowedBy).toBeUndefined();
