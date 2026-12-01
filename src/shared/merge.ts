@@ -13,8 +13,8 @@ export interface Conflict {
 }
 export type MergeResult = { ok: true; config: Config; notes: MergeNote[] } | { ok: false; conflicts: Conflict[]; theirs: Config };
 
-/** Fields the plugin owns while it runs; the UI only changes them through an explicit action (enable timer). */
-const LIVE_TOP = new Set(['active_until']);
+/** Fields the plugin owns while it runs (`roles_cache` is refreshed by the plugin every 30 min); the UI only changes them through an explicit action (enable timer). */
+const LIVE_TOP = new Set(['active_until', 'roles_cache']);
 const LIVE_TIMER = new Set(['enabled', 'started_at', 'game_id']);
 const STRING_LISTS = new Set(['channels', 'ignore_users', 'protect_users', 'unprotect_users']);
 const ITEM_LISTS = new Set(['rules', 'timers', 'redeems']);

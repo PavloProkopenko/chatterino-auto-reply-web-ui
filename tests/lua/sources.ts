@@ -11,6 +11,7 @@ export function luaSources() {
       util: vendor('util.lua'),
       rules: vendor('rules.lua'),
       names: vendor('names.lua'),
+      roles: vendor('roles.lua'),
       config: vendor('config.lua'),
       uichecks: own('uichecks.lua'),
     },
