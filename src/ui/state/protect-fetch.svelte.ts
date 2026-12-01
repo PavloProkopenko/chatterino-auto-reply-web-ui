@@ -1,11 +1,13 @@
-import { HelixApiError, listMods, listVips } from '../data/helix-api.ts';
+import { listMods, listVips } from '../data/helix-api.ts';
 import { withHelixToken, type HelixStatus } from '../data/helix-file.ts';
+import { IvrApiError, listModVip } from '../data/ivr-api.ts';
 import type { PluginDir } from '../data/ports.ts';
 import { parsePasted } from './protect-model.ts';
 
 export type ListKind = 'mods' | 'vips';
 
-export type ProtectFetchError = { kind: 'notLoggedIn' | 'notOwner' | 'scope' | 'expired' | 'network' } | { kind: 'other'; message: string };
+/** What the user sees when no list could be loaded (the IVR answer failed; a Helix failure never shows, it falls back to IVR). */
+export type ProtectFetchError = { kind: 'ivrNetwork' } | { kind: 'other'; message: string };
 
 export interface ListEntry {
   status: 'idle' | 'loading' | 'loaded' | 'error';
@@ -27,8 +29,9 @@ const key = (channel: string, kind: ListKind) => `${norm(channel)}|${kind}`;
 
 /**
  * Mods and VIPs of a channel, one list each, kept for this visit only (the switches themselves live in the config).
- * Twitch answers only the owner of the channel, so a fetch for any other channel is refused up front; the paste
- * route fills the same lists from the answer of `/mods` and `/vips` in the chat.
+ * Twitch (Helix) answers only the owner of the channel, so it is used only when the logged-in account owns the channel
+ * and a plugin folder is open to read the token from; every other case, and any Helix failure, uses the public IVR API
+ * (no login). The paste route fills the same lists from the answer of `/mods` and `/vips` in the chat.
  */
 export class ProtectFetch {
   #entries = $state.raw<Record<string, ListEntry>>({});
@@ -56,21 +59,33 @@ export class ProtectFetch {
     const previous = this.entry(channel, kind);
     if (previous.status === 'loading') return;
     const fail = (error: ProtectFetchError) => this.#set(channel, kind, { status: 'error', logins: previous.logins, error });
-    const status = this.#deps.status();
-    if (!status?.loggedIn) return fail({ kind: 'notLoggedIn' });
-    if (channel !== status.login) return fail({ kind: 'notOwner' });
-    const dir = this.#deps.dir();
-    if (!dir) return fail({ kind: 'notLoggedIn' });
     this.#set(channel, kind, { status: 'loading', logins: previous.logins, error: null });
+    const done = (logins: string[]) => {
+      this.#set(channel, kind, { status: 'loaded', logins, error: null });
+      this.#deps.onFetched(logins);
+    };
+    const viaTwitch = await this.#fromTwitch(channel, kind);
+    if (viaTwitch) return done(viaTwitch);
+    try {
+      const both = await listModVip({ fetch: this.#deps.fetch }, channel);
+      done(kind === 'mods' ? both.mods : both.vips);
+    } catch (e) {
+      if (e instanceof IvrApiError) fail(e.kind === 'network' ? { kind: 'ivrNetwork' } : { kind: 'other', message: e.message });
+      else fail({ kind: 'other', message: 'unexpected error' });
+    }
+  }
+
+  /** The list from Twitch for the account's own channel; null when that is not possible or fails (IVR is the fallback). */
+  async #fromTwitch(channel: string, kind: ListKind): Promise<string[] | null> {
+    const status = this.#deps.status();
+    const dir = this.#deps.dir();
+    if (!status?.loggedIn || channel !== status.login || !dir) return null;
     try {
       const api = { fetch: this.#deps.fetch };
       const out = await withHelixToken(dir, (auth) => (kind === 'mods' ? listMods(api, auth, auth.userId) : listVips(api, auth, auth.userId)));
-      if (out.status === 'notLoggedIn') return fail({ kind: 'notLoggedIn' });
-      this.#set(channel, kind, { status: 'loaded', logins: out.value, error: null });
-      this.#deps.onFetched(out.value);
-    } catch (e) {
-      if (e instanceof HelixApiError) fail(e.kind === 'other' ? { kind: 'other', message: e.message } : { kind: e.kind });
-      else fail({ kind: 'other', message: 'unexpected error' });
+      return out.status === 'notLoggedIn' ? null : out.value;
+    } catch {
+      return null;
     }
   }
 

@@ -3,7 +3,8 @@
  * One source of truth: vercel.json is checked against this in tests, so the hosted site cannot drift.
  * The UI runs with no inline scripts or styles and no external hosts, except Twitch: id.twitch.tv for the optional login
  * (src/ui/data/twitch-flow.ts) and api.twitch.tv for the optional moderator check and mod/VIP lists
- * (src/ui/data/helix-api.ts). That is all the network traffic beyond its own origin, and the config never goes there.
+ * (src/ui/data/helix-api.ts), plus api.ivr.fi for the mod/VIP lists of channels that are not the account's own
+ * (src/ui/data/ivr-api.ts; public data, no token). That is all the network traffic beyond its own origin, and the config never goes there.
  */
 export const CSP = [
   "default-src 'none'",
@@ -11,7 +12,7 @@ export const CSP = [
   "style-src 'self'",
   "img-src 'self' data:",
   "font-src 'self'",
-  "connect-src 'self' https://id.twitch.tv https://api.twitch.tv",
+  "connect-src 'self' https://id.twitch.tv https://api.twitch.tv https://api.ivr.fi",
   "worker-src 'self' blob:",
   "base-uri 'none'",
   "form-action 'none'",

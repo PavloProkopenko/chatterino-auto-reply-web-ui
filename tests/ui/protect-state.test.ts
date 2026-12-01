@@ -12,9 +12,11 @@ type Reply = { status: number; body?: unknown } | Error;
 function setup(handler: (url: URL) => Reply = () => ({ status: 200, body: { data: [] } }), opts: { files?: Record<string, string>; status?: () => HelixStatus | null; dir?: () => MemoryDir | null } = {}) {
   const dir = new MemoryDir(opts.files ?? { [FILE]: JSON.stringify(LOGIN) });
   const calls: URL[] = [];
-  const fetchImpl = (async (input: RequestInfo | URL) => {
+  const sentHeaders: Record<string, string>[] = [];
+  const fetchImpl = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
     calls.push(url);
+    sentHeaders.push({ ...((init?.headers as Record<string, string> | undefined) ?? {}) });
     const r = handler(url);
     if (r instanceof Error) throw r;
     return new Response(JSON.stringify(r.body ?? {}), { status: r.status });
@@ -24,7 +26,7 @@ function setup(handler: (url: URL) => Reply = () => ({ status: 200, body: { data
   const fetched: string[][] = [];
   const check = new ModCheck({ dir: opts.dir ?? (() => dir), fetch: fetchImpl, status: getStatus });
   const lists = new ProtectFetch({ dir: opts.dir ?? (() => dir), fetch: fetchImpl, status: getStatus, onFetched: (l) => void fetched.push(l) });
-  return { check, lists, calls, fetched, dir, setStatus: (s: HelixStatus | null) => (current = s) };
+  return { check, lists, calls, sentHeaders, fetched, dir, setStatus: (s: HelixStatus | null) => (current = s) };
 }
 
 describe('ModCheck', () => {
@@ -118,27 +120,54 @@ describe('ProtectFetch', () => {
     expect(s.fetched).toEqual([['mod1', 'mod2'], ['vip1']]);
   });
 
-  test('another channel: explained, no request (Twitch only answers the owner)', async () => {
-    const s = setup(mods);
-    await s.lists.fetch('friend', 'mods');
-    expect(s.lists.entry('friend', 'mods')).toMatchObject({ status: 'error', error: { kind: 'notOwner' } });
-    expect(s.calls).toHaveLength(0);
-    expect(s.fetched).toEqual([]);
+  const ivr = (u: URL): Reply =>
+    u.host === 'api.ivr.fi' ? { status: 200, body: { mods: [{ login: 'Mod9', displayName: 'Mod9' }, { login: 'mod8' }, { login: 'mod9' }], vips: [{ login: 'vip9' }] } } : { status: 404 };
+
+  test('another channel: the public IVR list is used, with no token and no Twitch request', async () => {
+    const s = setup(ivr);
+    await s.lists.fetch('Friend', 'mods');
+    await s.lists.fetch('friend', 'vips');
+    expect(s.lists.entry('friend', 'mods')).toMatchObject({ status: 'loaded', logins: ['mod9', 'mod8'] });
+    expect(s.lists.entry('friend', 'vips')).toMatchObject({ status: 'loaded', logins: ['vip9'] });
+    expect(s.calls.map((u) => u.href)).toEqual(['https://api.ivr.fi/v2/twitch/modvip/friend', 'https://api.ivr.fi/v2/twitch/modvip/friend']);
+    expect(JSON.stringify(s.sentHeaders)).not.toMatch(/Bearer|SECRET|Client-Id/i);
+    expect(s.fetched).toEqual([['mod9', 'mod8'], ['vip9']]);
   });
 
-  test('errors are kept per list and never carry the token', async () => {
-    const s = setup(() => ({ status: 401, body: { message: 'Invalid OAuth token' } }));
+  test('not logged in, or no plugin folder: IVR works anyway, even for the account\'s own channel', async () => {
+    const out = setup(ivr, { files: {} });
+    await out.lists.fetch('streamer', 'mods');
+    expect(out.lists.entry('streamer', 'mods')).toMatchObject({ status: 'loaded', logins: ['mod9', 'mod8'] });
+    expect(out.calls.every((u) => u.host === 'api.ivr.fi')).toBe(true);
+    const nodir = setup(ivr, { dir: () => null });
+    await nodir.lists.fetch('streamer', 'vips');
+    expect(nodir.lists.entry('streamer', 'vips')).toMatchObject({ status: 'loaded', logins: ['vip9'] });
+    expect(nodir.calls.every((u) => u.host === 'api.ivr.fi')).toBe(true);
+  });
+
+  test('Twitch failing for the own channel falls back to IVR without showing an error', async () => {
+    const s = setup((u) => (u.host === 'api.ivr.fi' ? ivr(u) : { status: 401, body: { message: 'Invalid OAuth token' } }));
     await s.lists.fetch('streamer', 'vips');
-    expect(s.lists.entry('streamer', 'vips')).toMatchObject({ status: 'error', error: { kind: 'expired' } });
-    expect(s.lists.entry('streamer', 'mods').status).toBe('idle');
+    expect(s.lists.entry('streamer', 'vips')).toMatchObject({ status: 'loaded', logins: ['vip9'], error: null });
+    expect(s.calls.map((u) => u.host)).toEqual(['api.twitch.tv', 'api.ivr.fi']);
     expect(JSON.stringify(s.lists.entry('streamer', 'vips'))).not.toContain('SECRET');
   });
 
-  test('not logged in: an error and no request', async () => {
-    const s = setup(mods, { files: {} });
-    await s.lists.fetch('streamer', 'mods');
-    expect(s.lists.entry('streamer', 'mods')).toMatchObject({ status: 'error', error: { kind: 'notLoggedIn' } });
-    expect(s.calls).toHaveLength(0);
+  test('IVR failing is reported per list (network, bad status, bad answer), and an earlier list is kept', async () => {
+    const down = setup(() => new TypeError('Failed to fetch'));
+    await down.lists.fetch('friend', 'mods');
+    expect(down.lists.entry('friend', 'mods')).toMatchObject({ status: 'error', error: { kind: 'ivrNetwork' } });
+    expect(down.fetched).toEqual([]);
+    const bad = setup(() => ({ status: 503 }));
+    await bad.lists.fetch('friend', 'mods');
+    expect(bad.lists.entry('friend', 'mods')).toMatchObject({ status: 'error', error: { kind: 'other', message: 'HTTP 503' } });
+    const junk = setup(() => ({ status: 200, body: { mods: 'x' } }));
+    await junk.lists.fetch('friend', 'mods');
+    expect(junk.lists.entry('friend', 'mods')).toMatchObject({ status: 'error', error: { kind: 'other', message: 'unexpected answer' } });
+    const odd = setup(ivr);
+    await odd.lists.fetch('bad name!', 'mods');
+    expect(odd.lists.entry('bad name!', 'mods').status).toBe('error');
+    expect(odd.calls).toHaveLength(0); // an invalid channel name never reaches the network
   });
 
   test('pasted chat output fills the same list and is reported like a fetch', async () => {
