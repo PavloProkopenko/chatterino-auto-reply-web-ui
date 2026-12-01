@@ -1,17 +1,17 @@
 {
   "plugin": "Auto Reply",
-  "version": "0.10.2",
+  "version": "0.10.4",
   "files": {
-    "commands.lua": "518026b4ea499cd52534f342c8ff1f985906071c2f1c5cb281a1dbee6ddfefd9",
+    "commands.lua": "7612332b9dde0eff3decc00ddc6fcb08b6c4c869749058398ba43279e0a87988",
     "complete.lua": "e2647c54438a46cf2a0d9d3c2e562cbb749e55ba1e6a76c4a8b112ba038dae39",
     "config.lua": "935f1c9edba9891f5179500fa9dba287dbd0a10167e1888876e5d428202bbd32",
-    "engine.lua": "b5084bc1e2d7d20b4466829872fd9ef946080e1534697f9eb6375b93e295fb57",
+    "engine.lua": "cd9547bc866bc2ac7ab9855e1007a625853006a7fa558dc79b8f87d1f822d682",
     "helix.lua": "fa30bc5ba25fcb53739206c713bf28d5153bd993301a7b1449a5c3892d4fcb69",
-    "info.json": "820e9b5d9d96c72f61175282af8a118c586be0deecd6a5341afcf69a378cbc2a",
+    "info.json": "3e4ebe61b1c341542112b6929e6cc3ef98d7db5a6a81734ca71ca8a061ca9f92",
     "init.lua": "18478c0c3aad499d4cff06dfe538ad68f3c4c48279dbd009d0f2d6a46c3fb7dd",
     "names.lua": "074b77eae259bf33b7bb3486cc5da381402931a8f03879766748b24846f38fc5",
     "rules.lua": "5020cbca3dbdf6b26fc9030a802bc3ae8fa7aa2b6372ebf5265c33c6fd944e41",
-    "util.lua": "ebfabeed53104f650ba8db4be2e149d21a014333e63503ab9ed0e8d02fbb86ce",
+    "util.lua": "a2f08b58f4147694ea13f32de60783263edc051624956675081f3165bafa0661",
     "ux.lua": "33e42b923c99b9fba2a5b39af41147a393428167bdf2ed17ed191742979925d5",
     "wizard.lua": "4de2f7922623a6907c10f5e115a31d6e44ffbaeadab30fa62dd6c5d82139cbe3"
   }
