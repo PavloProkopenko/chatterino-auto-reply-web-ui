@@ -58,6 +58,8 @@ export interface Config {
   protect_users: string[];
   /** Mute exceptions (plugin 0.9.0): may be muted although a badge, `protect_users` or a bot says otherwise. */
   unprotect_users: string[];
+  /** Plugin-owned (0.11.0): mods/VIPs per channel from the IVR API. Read only; the UI never edits it. */
+  roles_cache: Record<string, { mods: string[]; vips: string[]; fetched_at: number }>;
   per_user_cooldown: number;
   per_rule_cooldown: number;
   global_min_gap: number;
@@ -82,6 +84,7 @@ export const DEFAULTS = {
   ignore_users: [],
   protect_users: [],
   unprotect_users: [],
+  roles_cache: {},
   per_user_cooldown: 60,
   per_rule_cooldown: 10,
   global_min_gap: 1,

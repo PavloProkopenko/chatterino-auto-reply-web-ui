@@ -36,6 +36,28 @@ describe('unprotect_users (plugin 0.9.0) merges per user like the other lists', 
   });
 });
 
+describe('roles_cache (plugin 0.11.0) is plugin-owned', () => {
+  const cache = (mods: string[]) => ({ streamer: { mods, vips: [], fetched_at: 1 } });
+  test('a refresh by the plugin while the UI has unrelated edits is taken from disk, without conflicts', () => {
+    const b = start({ roles_cache: cache(['a']) });
+    const theirs = copy(b, (c) => (c.roles_cache = cache(['a', 'b'])));
+    const mine = copy(b, (c) => c.channels.push('z'));
+    const r = merged(b, theirs, mine);
+    expect(r.config.roles_cache).toEqual(cache(['a', 'b']));
+    expect(r.config.channels).toEqual(['a', 'z']);
+  });
+  test('the UI copy never wins over the plugin', () => {
+    const b = start({ roles_cache: cache(['a']) });
+    const theirs = copy(b, (c) => (c.roles_cache = cache(['b'])));
+    const mine = copy(b, (c) => (c.roles_cache = {}));
+    expect(merged(b, theirs, mine).config.roles_cache).toEqual(cache(['b']));
+  });
+  test('a file without the key reads as an empty object and survives a round trip', () => {
+    expect(normalise({}).roles_cache).toEqual({});
+    expect(normalise({ roles_cache: cache(['a']) }).roles_cache).toEqual(cache(['a']));
+  });
+});
+
 describe('mergeConfigs', () => {
   test('no edits on either side gives the disk version', () => {
     const b = start();

@@ -2,7 +2,7 @@ import { LuaFactory } from 'wasmoon';
 
 /** Lua sources the host needs; read from disk in tests and the server, injected through Vite in the browser. */
 export interface LuaSources {
-  /** Plugin modules by require() name: util, rules, names, config. */
+  /** Plugin modules by require() name: util, rules, names, roles, config. */
   modules: Record<string, string>;
   shim: string;
   json: string;
