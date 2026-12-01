@@ -65,6 +65,7 @@
 
   {:else if session.phase === 'welcome'}
     <div class="panel">
+      <div class="gate-brand"><span class="logo"><Icon name="logo" size={20} /></span>{ru.appTitle}</div>
       <h1>{ru.welcome.title}</h1>
       {#if session.startProblem}
         <div class="error-text start-problem" role="alert">

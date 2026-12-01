@@ -1,7 +1,5 @@
 <script lang="ts">
-  import { ru } from '../../i18n/ru.ts';
   import TimerEditor from '../components/TimerEditor.svelte';
-  import Icon from '../components/Icon.svelte';
   import { session } from '../state/app.svelte.ts';
   import { router } from '../state/route.svelte.ts';
 
@@ -20,7 +18,6 @@
 
 {#if exists}
   <div class="page">
-    <button class="btn ghost small back-link" type="button" onclick={() => router.go({ page: 'timers', view: 'list' })}><Icon name="left" size={16} />{ru.nav.back(ru.nav.timers)}</button>
     {#key id ?? 'new'}
       <TimerEditor timerId={id} onclose={back} />
     {/key}

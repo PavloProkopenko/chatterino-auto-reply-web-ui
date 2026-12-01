@@ -116,6 +116,23 @@ test('an older plugin (before 0.8.0): no login, a pointer to the version it need
   await expect(login(page)).toHaveCount(0);
 });
 
+const twitchCard = (page: Page) => page.locator('section', { has: page.getByRole('heading', { name: 'Twitch API' }) });
+
+test('plugin before 0.11.0: the Twitch card does not promise mod/VIP lists from IVR (the plugin does not fetch them)', async ({ page }) => {
+  await mockTwitch(page);
+  await open(page, { version: '0.10.4' });
+  await expect(twitchCard(page)).toContainText('Вход через Twitch нужен для трёх вещей');
+  await expect(twitchCard(page)).not.toContainText('IVR');
+  await expect(twitchCard(page)).not.toContainText('загружаются в любом случае');
+});
+
+test('plugin 0.11.0+: the Twitch card says mod/VIP lists need no login and load with the switch off too', async ({ page }) => {
+  await mockTwitch(page);
+  await open(page, { version: '0.11.0' });
+  await expect(twitchCard(page)).toContainText('публичного сервиса IVR');
+  await expect(twitchCard(page)).toContainText('Списки модераторов и VIP загружаются в любом случае.');
+});
+
 test('plugin 0.8.0/0.8.1 reads the login only at start: the page says to restart it', async ({ page }) => {
   await mockTwitch(page);
   await open(page, { version: '0.8.1' });

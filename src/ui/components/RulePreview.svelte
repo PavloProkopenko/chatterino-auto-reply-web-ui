@@ -117,6 +117,23 @@
   {#if focusConditions}
     <div><button class="btn small" type="button" onclick={() => void fillSample()}>{T.sample}</button></div>
   {/if}
+  <div aria-live="polite" class="stack">
+    {#if failed}
+      <p class="error-text" role="alert">{T.failed}</p>
+    {:else if !P.text.trim()}
+      <p class="help">{T.noMessage}</p>
+    {:else if result}
+      {#if winnerItem?.item}
+        <div class="preview-result">
+          <strong>{winnerTitle}</strong>
+          <span class="preview-reply" translate="no">{shownReply}</span>
+        </div>
+      {:else}
+        <div class="preview-result none"><strong>{T.none}</strong></div>
+      {/if}
+      {#if mineVerdict}<p><strong>{T.mine}</strong> {mineVerdict}</p>{/if}
+    {/if}
+  </div>
 
   <div class="field">
     <label for="{uid}-s">{T.sender}</label>
@@ -147,22 +164,5 @@
     {/each}
   </fieldset>
 
-  <div aria-live="polite" class="stack">
-    {#if failed}
-      <p class="error-text" role="alert">{T.failed}</p>
-    {:else if !P.text.trim()}
-      <p class="help">{T.noMessage}</p>
-    {:else if result}
-      {#if winnerItem?.item}
-        <div class="preview-result">
-          <strong>{winnerTitle}</strong>
-          <span class="preview-reply" translate="no">{shownReply}</span>
-        </div>
-      {:else}
-        <div class="preview-result none"><strong>{T.none}</strong></div>
-      {/if}
-      {#if mineVerdict}<p><strong>{T.mine}</strong> {mineVerdict}</p>{/if}
-    {/if}
-  </div>
   <p class="help">{T.limits}</p>
 </section>

@@ -30,7 +30,8 @@ test('the list shows the rules in order, with hints from the plugin\'s own check
   await openRules(page);
   await expect(rows(page)).toHaveCount(5);
   await expect(rows(page).nth(0)).toContainText('№ 1');
-  await expect(rows(page).nth(1)).toContainText('donate: Донат: example.com/d');
+  await expect(rows(page).nth(1).locator('.rule-title')).toHaveText('donate');
+  await expect(rows(page).nth(1).locator('.chat-line')).toContainText('Донат: example.com/d');
   await expect(rows(page).nth(1)).toContainText('содержит «донат»');
   await expect(page.getByText('первое подходящее')).toBeVisible();
   // rule 3 ("word донат") is caught by rule 2 ("keyword донат"); rule 4 is bound to a channel that is not listed; rule 5 would be refused
@@ -64,7 +65,8 @@ test('create a rule: the constructor validates with the plugin, the new rule get
   await form.getByRole('button', { name: 'Готово' }).click();
 
   await expect(rows(page)).toHaveCount(6);
-  await expect(rows(page).nth(5)).toContainText('Пока: Пока, {user}');
+  await expect(rows(page).nth(5).locator('.rule-title')).toHaveText('Пока');
+  await expect(rows(page).nth(5).locator('.chat-line')).toContainText('Пока, {user}');
   await save(page).click();
   await expect(page.getByText('/autoreply reload')).toBeVisible();
   const saved = await savedRules(sandbox);
@@ -190,6 +192,7 @@ test('preview: the first matching rule wins, {user} is filled in, flags and chan
 });
 
 test('preview in the constructor says whether the edited rule matches, and who beats it', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 }); // below 1100 px the editor keeps the «Проверка» modal (the side panel is tested in editor-pages)
   await openRules(page);
   await rows(page).nth(2).getByRole('button', { name: 'Изменить правило #3' }).click();
   const form = page.getByRole('region', { name: 'Правило #3' });
@@ -218,6 +221,7 @@ test('an empty list offers the first rule', async ({ page }) => {
 });
 
 test('accessibility: the list, the bulk bar, the constructor, the confirmation; and the keyboard reaches the actions', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 }); // below 1100 px the editor keeps the «Проверка» modal (the side panel is tested in editor-pages)
   await openRules(page);
   const scan = async () => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(' | ')})`);
   expect(await scan()).toEqual([]);

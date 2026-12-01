@@ -8,7 +8,9 @@
   import { session } from '../state/app.svelte.ts';
   import { router } from '../state/route.svelte.ts';
   import { analyseRules, type RuleAnalysis } from '../state/rule-checks.ts';
-  import { describeConditions, gatingProblems, missingChannels, replyStart, ruleLabel } from '../state/rule-text.ts';
+  import { usePageActions } from '../state/page-actions.svelte.ts';
+  import { describeCondition, describeConditions, gatingProblems, missingChannels, replyStart, ruleLabel } from '../state/rule-text.ts';
+  import ChatLine from '../components/ChatLine.svelte';
   import { refocusAfterMove } from '../state/focus.ts';
   import { DragOrder } from '../state/order.svelte.ts';
   import { deleteRules, moveRule, moveRuleTo, moveToEdge, setRulesEnabled } from '../state/rules.ts';
@@ -97,20 +99,18 @@
     selected = selected.filter((id) => !ids.includes(id));
   }
 
+  usePageActions(actions);
+
   const order = new DragOrder({ enabled: () => canReorder, move: (id, target) => session.edit((c) => moveRuleTo(c, id, target)) });
 </script>
 
+{#snippet actions()}
+  <button class="btn" type="button" onclick={() => (previewOpen = true)}>{T.preview.title}</button>
+  <button class="btn primary" type="button" onclick={() => router.go({ page: 'rules', view: 'edit', id: null })}><Icon name="plus" size={16} />{T.add}</button>
+{/snippet}
+
 <div class="page wide">
-  <div class="page-head">
-    <div class="stack">
-      <h1>{T.title}</h1>
-      <p class="muted">{T.intro}</p>
-    </div>
-    <div class="head-actions">
-      <button class="btn" type="button" onclick={() => (previewOpen = true)}>{T.preview.title}</button>
-      <button class="btn primary" type="button" onclick={() => router.go({ page: 'rules', view: 'edit', id: null })}><Icon name="plus" size={16} />{T.add}</button>
-    </div>
-  </div>
+  <p class="page-intro">{T.intro}</p>
 
   <section class="rules-col" aria-label={T.listLabel}>
     {#if cfg.rules.length === 0}
@@ -151,9 +151,10 @@
               <span class="grip" aria-hidden="true" title={T.row.drag}><Icon name="grip" size={16} /></span>
               <span class="rule-pos"><span class="num">{T.position(pos)}</span><span class="id">{T.idLabel(rule.id)}</span></span>
               <div class="rule-main">
-                <span class="rule-title">{rule.name ? `${rule.name}: ` : ''}{replyStart(rule.reply) || T.untitled}</span>
-                <span class="rule-sub">{describeConditions(rule)}</span>
-                <span class="rule-sub">{rule.channels.length ? T.scope(rule.channels.join(', ')) : T.scopeAll}{rule.enabled === false ? ` · ${T.row.off}` : ''}</span>
+                <span class="rule-head"><span class="rule-title">{rule.name || replyStart(rule.reply) || T.untitled}</span>{#if rule.enabled === false}<span class="tag-off">{T.row.off}</span>{/if}</span>
+                <span class="rule-conds">{#each rule.conditions as c, ci (ci)}{#if ci > 0}<span class="tok-and">{T.and}</span>{/if}<span class="tok">{describeCondition(c)}</span>{/each}</span>
+                <ChatLine who={cfg.channels[0] || T.chatMe} reply={rule.reply} />
+                <span class="rule-sub">{rule.channels.length ? T.scope(rule.channels.join(', ')) : T.scopeAll}</span>
                 {#each list as h (h.text)}
                   <span class="warn-line" class:error={h.error}><Icon name="alert" size={14} />{h.text}</span>
                 {/each}

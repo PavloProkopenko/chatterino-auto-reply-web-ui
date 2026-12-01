@@ -27,7 +27,8 @@ async function openTimers(page: Page, opts: { config?: string; version?: string 
 test('the list shows each timer\'s state and the plugin\'s own hints', async ({ page }) => {
   await openTimers(page);
   await expect(rows(page)).toHaveCount(3);
-  await expect(rows(page).nth(0)).toContainText('game: играет {time}');
+  await expect(rows(page).nth(0).locator('.rule-title')).toHaveText('game');
+  await expect(rows(page).nth(0).locator('.chat-line')).toContainText('играет {time}');
   await expect(rows(page).nth(0)).toContainText('Запущен');
   await expect(rows(page).nth(0)).toContainText('по файлу на момент открытия');
   await expect(rows(page).nth(1)).toContainText('Остановлен');
@@ -136,6 +137,7 @@ test('an old or unknown plugin: timers can be started, stopped and deleted, not 
 });
 
 test('the preview answers with the elapsed time of a running timer, and explains one that is stopped', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 }); // below 1100 px the editor keeps the «Проверка» modal (the side panel is tested in editor-pages)
   await openTimers(page);
   await page.getByRole('button', { name: 'Проверка', exact: true }).click();
   await page.getByLabel('Сообщение в чате').fill('!game');
@@ -162,6 +164,7 @@ test('the Rules page preview now runs running timers first', async ({ page }) =>
 });
 
 test('accessibility: the list, the constructor, the start confirmation; keyboard move keeps the focus', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 }); // below 1100 px the editor keeps the «Проверка» modal (the side panel is tested in editor-pages)
   await openTimers(page);
   const scan = async () => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(' | ')})`);
   expect(await scan()).toEqual([]);

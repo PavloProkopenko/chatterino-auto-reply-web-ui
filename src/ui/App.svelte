@@ -79,7 +79,7 @@
 
 {#if session.phase === 'ready'}
   <a class="skip" href="#main">{ru.skipToContent}</a>
-  <div class="shell">
+  <div class="shell" data-view={router.current.view}>
     <Sidebar />
     <div class="main">
       <TopBar />

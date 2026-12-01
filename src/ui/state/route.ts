@@ -1,3 +1,5 @@
+import { ru } from '../../i18n/ru.ts';
+
 export type Page = 'rules' | 'timers' | 'redeems' | 'settings';
 export type EditablePage = 'rules' | 'timers' | 'redeems';
 
@@ -23,4 +25,10 @@ export function parseHash(hash: string): Route {
 export function formatHash(r: Route): string {
   if (r.view === 'list') return `#/${r.page}`;
   return `#/${r.page}/${r.id === null ? 'new' : r.id}`;
+}
+
+/** What the top bar shows: the section name on lists, a short title under its section on editor pages. */
+export function pageTitle(r: Route): { title: string; parent: { page: EditablePage; label: string } | null } {
+  if (r.view === 'list') return { title: ru.nav[r.page], parent: null };
+  return { title: r.id === null ? ru.nav.crumbNew : ru.nav.crumbEdit(r.id), parent: { page: r.page, label: ru.nav[r.page] } };
 }

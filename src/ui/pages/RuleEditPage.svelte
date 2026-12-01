@@ -1,7 +1,5 @@
 <script lang="ts">
-  import { ru } from '../../i18n/ru.ts';
   import RuleEditor from '../components/RuleEditor.svelte';
-  import Icon from '../components/Icon.svelte';
   import { session } from '../state/app.svelte.ts';
   import { router } from '../state/route.svelte.ts';
 
@@ -18,7 +16,6 @@
 
 {#if exists}
   <div class="page">
-    <button class="btn ghost small back-link" type="button" onclick={() => router.go({ page: 'rules', view: 'list' })}><Icon name="left" size={16} />{ru.nav.back(ru.nav.rules)}</button>
     {#key id ?? 'new'}
       <RuleEditor ruleId={id} onclose={back} />
     {/key}

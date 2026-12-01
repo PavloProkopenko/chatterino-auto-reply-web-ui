@@ -80,6 +80,7 @@ test('timers and redeems have their own pages too', async ({ page }) => {
 });
 
 test('the Проверка button: lists of rules and timers and both editors, not redeems; it is a modal and keeps what was typed', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 }); // below 1100 px the editor keeps the «Проверка» modal (the side panel is tested in editor-pages)
   await open(page, 'Правила');
   await expect(previewButton(page)).toBeVisible();
   await previewButton(page).click();
@@ -121,6 +122,7 @@ test('the chips have room above and below (channels on Settings)', async ({ page
 });
 
 test('accessibility: an editor page and the modal', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 }); // below 1100 px the editor keeps the «Проверка» modal (the side panel is tested in editor-pages)
   await open(page, 'Правила');
   const scan = async () => (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations.map((v) => `${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(' ')).join(' | ')})`);
   await page.getByRole('button', { name: 'Изменить правило donate' }).click();

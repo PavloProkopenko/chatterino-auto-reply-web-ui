@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import type { Rule } from '../../src/shared/config.ts';
 import { featuresFor } from '../../src/shared/features.ts';
-import { describeCondition, describeConditions, gatingProblems, missingChannels, replyStart, ruleLabel } from '../../src/ui/state/rule-text.ts';
+import { describeCondition, describeConditions, gatingProblems, missingChannels, replyParts, replyStart, ruleLabel } from '../../src/ui/state/rule-text.ts';
 
 const rule = (more: Partial<Rule> = {}): Rule => ({ id: 7, enabled: true, reply: 'Привет', channels: [], conditions: [{ type: 'word', match: 'привет' }], ...more });
 
@@ -63,5 +63,22 @@ describe('version gating', () => {
     const unknown = gatingProblems(rule({ name: 'x' }), featuresFor(null));
     expect(unknown).toHaveLength(1);
     expect(unknown[0]).not.toBe(known[0]);
+  });
+});
+
+describe('replyParts', () => {
+  test('splits placeholders out of the reply so the chat line can mark them', () => {
+    expect(replyParts('Привет, {user}! Уже {time}.')).toEqual([
+      { text: 'Привет, ', ph: false },
+      { text: '{user}', ph: true },
+      { text: '! Уже ', ph: false },
+      { text: '{time}', ph: true },
+      { text: '.', ph: false },
+    ]);
+  });
+  test('plain text and empty replies', () => {
+    expect(replyParts('просто текст')).toEqual([{ text: 'просто текст', ph: false }]);
+    expect(replyParts('')).toEqual([]);
+    expect(replyParts('{ user } {}')).toEqual([{ text: '{ user } {}', ph: false }]);
   });
 });
