@@ -3,7 +3,7 @@
  * The app passes the bundled plugin version instead (`featuresFor(v, pluginBundle.version)`), so this
  * cannot go stale again: the UI understands exactly the plugin it ships with.
  */
-export const KNOWN_PLUGIN_VERSION = '0.10.1';
+export const KNOWN_PLUGIN_VERSION = '0.10.2';
 
 export interface Features {
   versionKnown: boolean;

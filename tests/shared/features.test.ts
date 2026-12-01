@@ -28,7 +28,7 @@ describe('featuresFor (CONTRACT section 5)', () => {
   });
   test('a plugin newer than the UI knows is fully enabled but flagged', () => {
     expect(featuresFor('1.0.0')).toMatchObject({ skipUsers: true, newerThanKnown: true });
-    expect(KNOWN_PLUGIN_VERSION).toBe('0.10.1');
+    expect(KNOWN_PLUGIN_VERSION).toBe('0.10.2');
   });
   test('the "known" version can be the bundled one: the installed plugin is not flagged as newer than the bundle it equals', () => {
     expect(featuresFor('0.8.2', '0.8.2').newerThanKnown).toBe(false);
