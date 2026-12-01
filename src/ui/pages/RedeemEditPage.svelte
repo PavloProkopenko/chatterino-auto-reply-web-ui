@@ -1,7 +1,5 @@
 <script lang="ts">
-  import { ru } from '../../i18n/ru.ts';
   import RedeemEditor from '../components/RedeemEditor.svelte';
-  import Icon from '../components/Icon.svelte';
   import { currentRedeemBlock, session, twitch } from '../state/app.svelte.ts';
   import { router } from '../state/route.svelte.ts';
 
@@ -22,7 +20,6 @@
 
 {#if exists && !blocked}
   <div class="page">
-    <button class="btn ghost small back-link" type="button" onclick={() => router.go({ page: 'redeems', view: 'list' })}><Icon name="left" size={16} />{ru.nav.back(ru.nav.redeems)}</button>
     {#key id ?? 'new'}
       <RedeemEditor redeemId={id} onclose={back} />
     {/key}

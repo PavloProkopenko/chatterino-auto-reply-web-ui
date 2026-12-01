@@ -11,6 +11,7 @@
   import { deleteItems, moveStep, moveTo } from '../state/lists.ts';
   import { DragOrder } from '../state/order.svelte.ts';
   import { setRedeemEnabled } from '../state/redeems.ts';
+  import { usePageActions } from '../state/page-actions.svelte.ts';
   import { analyseRedeems, type RedeemAnalysis } from '../state/timer-checks.ts';
 
   const T = ru.redeems;
@@ -21,6 +22,7 @@
   let removing = $state<number | null>(null);
   let analysis = $state.raw(new Map<number, RedeemAnalysis>());
   let moved = $state('');
+  usePageActions(actions);
 
   $effect(() => {
     const list = $state.snapshot(cfg.redeems) as Redeem[];
@@ -79,14 +81,12 @@
   }
 </script>
 
+{#snippet actions()}
+  <button class="btn primary" type="button" disabled={addBlock !== null} aria-describedby={addBlock ? 'redeem-add-why' : undefined} onclick={() => router.go({ page: 'redeems', view: 'edit', id: null })}><Icon name="plus" size={16} />{T.add}</button>
+{/snippet}
+
 <div class="page wide">
-  <div class="page-head">
-    <div class="stack">
-      <h1>{ru.nav.redeems}</h1>
-      <p class="muted">{T.intro}</p>
-    </div>
-    <button class="btn primary" type="button" disabled={addBlock !== null} aria-describedby={addBlock ? 'redeem-add-why' : undefined} onclick={() => router.go({ page: 'redeems', view: 'edit', id: null })}><Icon name="plus" size={16} />{T.add}</button>
-  </div>
+  <p class="page-intro">{T.intro}</p>
 
   <div class="page-notes">
     {#if addBlock}
@@ -116,9 +116,9 @@
             <span class="grip" aria-hidden="true" title={T.row.drag}><Icon name="grip" size={16} /></span>
             <span class="rule-pos"><span class="num">{T.position(i + 1)}</span><span class="id">{T.idLabel(redeem.id)}</span></span>
             <div class="rule-main">
-              <span class="rule-title">{redeem.name ? `${redeem.name}: ` : ''}{T.titleShown(redeem.title.trim() || T.noTitle)}</span>
-              <span class="rule-sub">{describeRedeem(redeem)}</span>
-              <span class="rule-sub">{T.channelOf(redeem.channel || '—')}{redeem.enabled === false ? ` · ${T.off}` : ''}</span>
+              <span class="rule-head"><span class="rule-title">{redeem.name ? `${redeem.name}: ` : ''}{T.titleShown(redeem.title.trim() || T.noTitle)}</span>{#if redeem.enabled === false}<span class="tag-off">{T.off}</span>{/if}</span>
+              <span class="rule-conds"><span class="tok">{describeRedeem(redeem)}</span></span>
+              <span class="rule-sub">{T.channelOf(redeem.channel || '—')}</span>
               {#each hints(redeem) as h (h.text)}
                 <span class="warn-line" class:error={h.error}><Icon name="alert" size={14} />{h.text}</span>
               {/each}

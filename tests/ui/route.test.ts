@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { formatHash, parseHash, type Route } from '../../src/ui/state/route.ts';
+import { formatHash, pageTitle, parseHash, type Route } from '../../src/ui/state/route.ts';
 
 describe('parseHash', () => {
   test('the list pages and settings', () => {
@@ -41,5 +41,18 @@ describe('formatHash', () => {
     expect(formatHash({ page: 'rules', view: 'edit', id: null })).toBe('#/rules/new');
     expect(formatHash({ page: 'timers', view: 'edit', id: 3 })).toBe('#/timers/3');
     expect(formatHash({ page: 'settings', view: 'list' })).toBe('#/settings');
+  });
+});
+
+describe('pageTitle', () => {
+  test('list pages: the section name, no parent', () => {
+    expect(pageTitle({ page: 'rules', view: 'list' })).toEqual({ title: 'Правила', parent: null });
+    expect(pageTitle({ page: 'timers', view: 'list' })).toEqual({ title: 'Таймеры', parent: null });
+    expect(pageTitle({ page: 'redeems', view: 'list' })).toEqual({ title: 'Награды', parent: null });
+    expect(pageTitle({ page: 'settings', view: 'list' })).toEqual({ title: 'Настройки', parent: null });
+  });
+  test('editor pages: a short title under the section they belong to', () => {
+    expect(pageTitle({ page: 'rules', view: 'edit', id: null })).toEqual({ title: 'Создание', parent: { page: 'rules', label: 'Правила' } });
+    expect(pageTitle({ page: 'timers', view: 'edit', id: 4 })).toEqual({ title: 'Изменение #4', parent: { page: 'timers', label: 'Таймеры' } });
   });
 });

@@ -11,7 +11,9 @@
   import { channelMissing, startedText, timerGatingProblems } from '../state/item-text.ts';
   import { deleteItems, moveStep, moveTo } from '../state/lists.ts';
   import { DragOrder } from '../state/order.svelte.ts';
-  import { describeConditions, replyStart, ruleLabel } from '../state/rule-text.ts';
+  import { describeCondition, replyStart, ruleLabel } from '../state/rule-text.ts';
+  import { usePageActions } from '../state/page-actions.svelte.ts';
+  import ChatLine from '../components/ChatLine.svelte';
   import { analyseTimers, type TimerAnalysis } from '../state/timer-checks.ts';
   import { isRunning, startTimer, stopTimer } from '../state/timers.ts';
 
@@ -74,6 +76,8 @@
   }
   const stop = (id: number) => session.edit((c) => void stopTimer(c, id));
 
+  usePageActions(actions);
+
   function confirmRemove() {
     const id = removing;
     removing = null;
@@ -82,17 +86,13 @@
   }
 </script>
 
+{#snippet actions()}
+  <button class="btn" type="button" onclick={() => (previewOpen = true)}>{ru.rules.preview.title}</button>
+  <button class="btn primary" type="button" disabled={!canEdit} onclick={() => router.go({ page: 'timers', view: 'edit', id: null })}><Icon name="plus" size={16} />{T.add}</button>
+{/snippet}
+
 <div class="page wide">
-  <div class="page-head">
-    <div class="stack">
-      <h1>{ru.nav.timers}</h1>
-      <p class="muted">{T.intro}</p>
-    </div>
-    <div class="head-actions">
-      <button class="btn" type="button" onclick={() => (previewOpen = true)}>{ru.rules.preview.title}</button>
-      <button class="btn primary" type="button" disabled={!canEdit} onclick={() => router.go({ page: 'timers', view: 'edit', id: null })}><Icon name="plus" size={16} />{T.add}</button>
-    </div>
-  </div>
+  <p class="page-intro">{T.intro}</p>
 
   {#if !canEdit}
     <div class="banner info" role="note"><Icon name="alert" /><div class="body"><p>{features.versionKnown ? T.oldPlugin : T.unknownPlugin}</p></div></div>
@@ -111,8 +111,9 @@
             <span class="grip" aria-hidden="true" title={T.row.drag}><Icon name="grip" size={16} /></span>
             <span class="rule-pos"><span class="num">{T.position(i + 1)}</span><span class="id">{T.idLabel(timer.id)}</span></span>
             <div class="rule-main">
-              <span class="rule-title">{timer.name ? `${timer.name}: ` : ''}{replyStart(timer.reply) || T.untitled}</span>
-              <span class="rule-sub">{describeConditions(timer)}</span>
+              <span class="rule-head"><span class="dot" class:on={running} aria-hidden="true"></span><span class="rule-title">{timer.name || replyStart(timer.reply) || T.untitled}</span></span>
+              <span class="rule-conds">{#each timer.conditions as c, ci (ci)}{#if ci > 0}<span class="tok-and">{ru.rules.and}</span>{/if}<span class="tok">{describeCondition(c)}</span>{/each}</span>
+              <ChatLine who={cfg.channels[0] || ru.rules.chatMe} reply={timer.reply} />
               <span class="rule-sub">{T.channelOf(timer.channel || '—')}</span>
               <span class="rule-sub">
                 {#if running && typeof timer.started_at === 'number'}{T.stateRunning(startedText(timer.started_at))} ({T.stateRunningNote}){:else}{T.stateStopped}{/if}

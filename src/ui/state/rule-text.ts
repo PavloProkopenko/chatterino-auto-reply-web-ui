@@ -62,3 +62,11 @@ export function gatingProblems(rule: Rule, f: Features): string[] {
   if (usesSkip && !f.skipUsers) out.push(f.versionKnown ? T.warn.needsSkip('0.5.0') : T.warn.unknownSkip);
   return out;
 }
+
+/** The reply cut into plain text and `{placeholder}` pieces, for the chat-line look of the lists. */
+export function replyParts(reply: string): { text: string; ph: boolean }[] {
+  return reply
+    .split(/(\{[a-z_]+\})/)
+    .filter((t) => t !== '')
+    .map((text) => ({ text, ph: /^\{[a-z_]+\}$/.test(text) }));
+}

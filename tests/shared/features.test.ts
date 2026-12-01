@@ -46,6 +46,11 @@ describe('featuresFor (CONTRACT section 5)', () => {
     expect(featuresFor(null).redeemBestMatch).toBe(false);
   });
 
+  test('the plugin keeps its own mod/VIP lists (roles_cache, from IVR) since 0.11.0', () => {
+    expect(featuresFor('0.10.4').rolesCache).toBe(false);
+    expect(featuresFor('0.11.0').rolesCache).toBe(true);
+    expect(featuresFor(null).rolesCache).toBe(false);
+  });
   test('the noword condition type exists since 0.10.0', () => {
     expect(featuresFor('0.9.0').noword).toBe(false);
     expect(featuresFor('0.10.0').noword).toBe(true);

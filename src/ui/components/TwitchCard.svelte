@@ -46,7 +46,8 @@
 
 <section class="card" aria-labelledby="st-twitch">
   <h2 id="st-twitch">{T.title}</h2>
-  <p class="help">{T.intro}</p>
+  <!-- the IVR sentences describe plugin 0.11.0+, which fetches mod/VIP lists by itself -->
+  <p class="help">{T.intro}{features?.rolesCache ? ` ${T.introRoles}` : ''} {T.introData}</p>
 
   {#if !supported}
     <p class="help">{ru.notice.needsPlugin('0.8.0')}</p>
@@ -95,6 +96,6 @@
     {/if}
 
     <p class="help">{T.modNote}</p>
-    <Switch label={T.enable} help={T.enableHelp} checked={cfg.helix_enabled} onchange={(v) => session.edit((c) => (c.helix_enabled = v))} />
+    <Switch label={T.enable} help={features?.rolesCache ? `${T.enableHelp} ${T.enableHelpRoles}` : T.enableHelp} checked={cfg.helix_enabled} onchange={(v) => session.edit((c) => (c.helix_enabled = v))} />
   {/if}
 </section>

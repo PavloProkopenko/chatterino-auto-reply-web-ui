@@ -13,13 +13,17 @@
   import Icon from './Icon.svelte';
   import NameField from './NameField.svelte';
   import ReplyField from './ReplyField.svelte';
+  import { MediaQuery } from 'svelte/reactivity';
   import PreviewDialog from './PreviewDialog.svelte';
+  import RulePreview from './RulePreview.svelte';
   import SkipOptions from './SkipOptions.svelte';
 
   let { timerId, onclose }: { timerId: number | null; onclose: () => void } = $props();
   const R = ru.rules.editor;
   const T = ru.timers.editor;
   const uid = $props.id();
+  // Wide screens show the check next to the form; narrower ones keep the «Проверка» button and modal.
+  const wide = new MediaQuery('min-width: 1100px');
   const NEW_ID = -1;
 
   const cfg = $derived(session.current!);
@@ -134,7 +138,7 @@
   const categoryLabel = { reset: T.catReset, stop: T.catStop, off: T.catOff } as Record<string, string>;
 </script>
 
-<div class="editor-page" role="region" aria-labelledby="{uid}-h">
+<div class="editor-page editor-layout with-aside" role="region" aria-labelledby="{uid}-h">
   <form class="card editor" novalidate oninput={() => (touched = true)} onsubmit={(e) => (e.preventDefault(), void done())}>
     <div class="editor-head">
       <h2 id="{uid}-h">{original ? T.titleEdit(ruleLabel(original)) : T.titleNew}</h2>
@@ -172,9 +176,18 @@
     <div class="editor-foot">
       <button class="btn primary" type="submit">{R.done}</button>
       <button class="btn" type="button" onclick={onclose}>{R.cancel}</button>
-      <button class="btn" type="button" onclick={() => (previewOpen = true)}>{ru.rules.preview.title}</button>
+      {#if !wide.current}
+        <button class="btn" type="button" onclick={() => (previewOpen = true)}>{ru.rules.preview.title}</button>
+      {/if}
     </div>
   </form>
+
+  {#if wide.current}
+    <aside class="card editor-aside" aria-labelledby="{uid}-pv">
+      <h2 id="{uid}-pv">{ru.rules.preview.title}</h2>
+      <RulePreview embedded rules={cfg.rules} timers={listWithDraft} channels={cfg.channels} focus={{ kind: 'timer', id: focusId }} focusConditions={conditions} />
+    </aside>
+  {/if}
 
   <PreviewDialog open={previewOpen} onclose={() => (previewOpen = false)} rules={cfg.rules} timers={listWithDraft} channels={cfg.channels} focus={{ kind: 'timer', id: focusId }} focusConditions={conditions} />
 </div>
