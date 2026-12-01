@@ -21,14 +21,10 @@
   // the owner of the channel and the account itself can never be muted
   const always = $derived([channel, account ?? ''].filter((l) => l !== ''));
 
-  // why "Загрузить с Twitch" is not available (null: it is)
-  const reason = $derived.by(() => {
-    if (!channel) return T.reasons.noChannel;
-    if (!session.pluginFolder) return T.reasons.noFolder;
-    if (!twitch.status?.loggedIn) return T.reasons.notLoggedIn;
-    if (channel.toLowerCase() !== account) return T.reasons.notOwner(channel);
-    return null;
-  });
+  // why "Загрузить с Twitch" is not available (null: it is). Any channel works: Twitch for the account's own channel,
+  // the public IVR service for every other one.
+  const reason = $derived(channel ? null : T.reasons.noChannel);
+  const viaIvr = $derived(channel !== '' && !(twitch.status?.loggedIn && session.pluginFolder && channel.toLowerCase() === account));
 
   const kinds: { kind: ListKind; title: string; command: string }[] = [
     { kind: 'mods', title: T.mods, command: '/mods' },
@@ -39,11 +35,7 @@
   let pasteNote = $state<Record<ListKind, string>>({ mods: '', vips: '' });
 
   function errorText(e: ProtectFetchError): string {
-    switch (e.kind) {
-      case 'notLoggedIn': return T.reasons.notLoggedIn;
-      case 'other': return T.errors.other(e.message);
-      default: return T.errors[e.kind];
-    }
+    return e.kind === 'other' ? T.errors.other(e.message) : T.errors.ivrNetwork;
   }
 
   function applyPaste(kind: ListKind) {
@@ -78,7 +70,7 @@
             <button class="btn small" type="button" disabled={!canOff} onclick={() => session.edit((c) => setAll(c, list.map((r) => r.login), false, always))}>{T.allOff}</button>
           {/if}
         </div>
-        {#if reason}<p class="help" id="{uid}-{k.kind}-why">{reason}</p>{/if}
+        {#if reason}<p class="help" id="{uid}-{k.kind}-why">{reason}</p>{:else if viaIvr}<p class="help">{T.ivrNote}</p>{/if}
         {#if entry.error}<p class="error-text" role="alert"><Icon name="alert" size={14} />{errorText(entry.error)}</p>{/if}
         {#if entry.status === 'loaded' && list.length === 0}<p class="help">{T.empty}</p>{/if}
         {#if list.length > 0}

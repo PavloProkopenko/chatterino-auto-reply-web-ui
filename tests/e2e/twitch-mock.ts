@@ -90,3 +90,23 @@ export async function mockHelixApi(page: Page, opts: HelixApiOptions = {}): Prom
   });
   return mock;
 }
+
+export interface IvrMock {
+  /** Channel names asked of the fake api.ivr.fi, in order. */
+  calls: string[];
+}
+
+/** A scripted api.ivr.fi (public mods/VIPs of any channel). `lists` maps a channel to its answer; `fail` answers 503. */
+export async function mockIvr(page: Page, lists: Record<string, { mods?: string[]; vips?: string[] }> = {}, fail = false): Promise<IvrMock> {
+  const mock: IvrMock = { calls: [] };
+  await page.route('https://api.ivr.fi/**', async (route) => {
+    const cors = { 'access-control-allow-origin': '*' };
+    const channel = new URL(route.request().url()).pathname.split('/').pop() ?? '';
+    mock.calls.push(channel);
+    if (fail) return route.fulfill({ status: 503, headers: cors, body: '{}' });
+    const l = lists[channel] ?? {};
+    const rows = (a: string[] = []) => a.map((login) => ({ id: '5', login, displayName: login }));
+    return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify({ mods: rows(l.mods), vips: rows(l.vips) }) });
+  });
+  return mock;
+}

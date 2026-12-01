@@ -15,3 +15,5 @@ export const SCOPE_MODERATED_CHANNELS = 'user:read:moderated_channels';
 /** The Twitch hosts the site talks to (CSP `connect-src`, tests/e2e/twitch.spec.ts): login, and the optional mod check and lists. */
 export const TWITCH_ID_ORIGIN = 'https://id.twitch.tv';
 export const TWITCH_API_ORIGIN = 'https://api.twitch.tv';
+/** Public mods/VIPs of any channel (no login), the one non-Twitch host the site talks to. */
+export const IVR_API_ORIGIN = 'https://api.ivr.fi';

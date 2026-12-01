@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, openSite, pickPluginFolder, sampleConfig, test, watchPage, type Sandbox } from './harness.ts';
-import { mockHelixApi, mockTwitch, type HelixApiOptions } from './twitch-mock.ts';
+import { mockHelixApi, mockIvr, mockTwitch, type HelixApiOptions } from './twitch-mock.ts';
 
 // 0.9.0 has mute exceptions (unprotect_users); 0.8.3 does not.
 const SCOPES = ['channel:read:redemptions', 'moderation:read', 'channel:read:vips', 'user:read:moderated_channels'];
@@ -78,16 +78,20 @@ test('settings: "protect all" and "allow muting all" for one list, and the excep
   expect(s.unprotect_users).toEqual([]);
 });
 
-test('settings: another channel cannot be fetched (Twitch answers only the owner): explained, and the pasted /mods answer fills the list', async ({ page }) => {
+test('settings: another channel is fetched from the public IVR list (no Twitch request); the paste box still works', async ({ page }) => {
+  const ivr = await mockIvr(page, { friend: { mods: ['Alice', 'bob_1'], vips: ['vip1'] } });
   const { sandbox, api } = await open(page, { api: { mods: ['nope'] } });
   await page.locator('#st-protect-ch').selectOption('friend');
   await group(page, 'mods').locator('summary').first().click();
-  await expect(group(page, 'mods').getByRole('button', { name: 'Загрузить с Twitch' })).toBeDisabled();
-  await expect(group(page, 'mods').getByText('Twitch отдаёт список только владельцу канала')).toBeVisible();
+  await expect(group(page, 'mods').getByText('Список берётся из публичного сервиса IVR')).toBeVisible();
+  await group(page, 'mods').getByRole('button', { name: 'Загрузить с Twitch' }).click();
+  await expect(group(page, 'mods').getByRole('switch')).toHaveCount(2);
+  expect(ivr.calls).toEqual(['friend']);
+  expect(api.calls.filter((c) => c.path.endsWith('/moderators'))).toHaveLength(0); // nothing was asked of Twitch
   await group(page, 'mods').locator('.protect-paste summary').click();
-  await group(page, 'mods').getByLabel('Или вставьте ответ чата').fill('The moderators of this channel are: Alice, bob_1, @Carol');
+  await group(page, 'mods').getByLabel('Или вставьте ответ чата').fill('The moderators of this channel are: Carol');
   await group(page, 'mods').getByRole('button', { name: 'Добавить из текста' }).click();
-  await expect(group(page, 'mods').getByText('Добавлено ников: 3')).toBeVisible();
+  await expect(group(page, 'mods').getByText('Добавлено ников: 1')).toBeVisible();
   await expect(group(page, 'mods').getByRole('switch')).toHaveCount(3);
   await group(page, 'mods').getByLabel('Или вставьте ответ чата').fill('This channel does not have any moderators.');
   await group(page, 'mods').getByRole('button', { name: 'Добавить из текста' }).click();
@@ -95,7 +99,15 @@ test('settings: another channel cannot be fetched (Twitch answers only the owner
   await save(page).click();
   await expect(page.getByText('Есть несохранённые изменения')).toHaveCount(0);
   expect([...(await saved(sandbox)).protect_users].sort()).toEqual(['alice', 'bob_1', 'carol']);
-  expect(api.calls.filter((c) => c.path.endsWith('/moderators'))).toHaveLength(0); // nothing was asked of Twitch
+});
+
+test('settings: when IVR is down the error says so and pasting is the way out', async ({ page }) => {
+  await mockIvr(page, {}, true);
+  await open(page);
+  await page.locator('#st-protect-ch').selectOption('friend');
+  await group(page, 'vips').locator('summary').first().click();
+  await group(page, 'vips').getByRole('button', { name: 'Загрузить с Twitch' }).click();
+  await expect(group(page, 'vips').getByRole('alert')).toContainText('HTTP 503');
 });
 
 test('settings: a plugin before 0.9.0 cannot keep someone unprotected, so the off switches are disabled with a note', async ({ page }) => {
@@ -106,15 +118,16 @@ test('settings: a plugin before 0.9.0 cannot keep someone unprotected, so the of
   await expect(page.getByTestId('protect-users').getByText('с версией плагина 0.9.0 или новее')).toBeVisible();
 });
 
-test('settings: not logged in: the fetch buttons are disabled and say why, pasting still works', async ({ page }) => {
+test('settings: not logged in: the list still loads from IVR, no login needed', async ({ page }) => {
   await mockTwitch(page);
   await mockHelixApi(page);
+  await mockIvr(page, { streamer: { mods: ['m1'] } });
   const sandbox = await openSite(page, { version: '0.9.0', config: config() });
   await sandbox.writeHelix(JSON.stringify({ client_id: 'cid1234567' }));
   await pickPluginFolder(page);
   await group(page, 'mods').locator('summary').first().click();
-  await expect(group(page, 'mods').getByRole('button', { name: 'Загрузить с Twitch' })).toBeDisabled();
-  await expect(group(page, 'mods').getByText('Войдите через Twitch')).toBeVisible();
+  await group(page, 'mods').getByRole('button', { name: 'Загрузить с Twitch' }).click();
+  await expect(group(page, 'mods').getByRole('switch')).toHaveCount(1);
 });
 
 test('redeem editor: a new reward needs the moderator check; the owner of the channel passes, then the reward can be added', async ({ page }) => {
